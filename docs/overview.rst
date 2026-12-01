@@ -83,6 +83,7 @@ categories:
         D --> D4["unfold_zfit"]
         D --> D5["unfold_eki"]
         D --> D6["unfold_cuqi"]
+        D --> D7["unfold_bayesian_foils"]
 
         E --> E1["unfold_maxed"]
         E --> E2["unfold_imaxed"]
@@ -179,6 +180,25 @@ categories:
          style P fill:#e8f0fe
          style Q fill:#e8f0fe
          style R fill:#e8f0fe
+
+Initial Spectrum / Prior Selection
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+For underdetermined BSS unfolding, ``Detector`` can rank reference spectra and
+fit a MAXIET-style parametric prior before passing it as ``initial_spectrum``:
+
+.. code-block:: python
+
+    ranked = detector.rank_initial_spectra(readings, top_k=5)
+    prior = detector.suggest_initial_spectrum(readings)
+    maxiet = detector.fit_maxiet_spectrum(readings)
+
+    result = detector.unfold_maxed(readings, initial_spectrum=prior.spectrum)
+
+The core helpers ``list_reference_spectra``, ``load_reference_spectrum``,
+``rank_initial_spectra``, ``suggest_initial_spectrum``, ``fit_maxiet_spectrum``,
+``maxiet_basis``, ``maxiet_spectrum`` and ``MaxietFit`` are exported from
+``bssunfold.core``.
 
 Method Reference
 ~~~~~~~~~~~~~~~~
@@ -361,6 +381,12 @@ Method Reference
      - `n_samples`, `burn_in`, `proposal_scale`, `prior_mean`, `prior_std`
      - —
      - Metropolis-Hastings MCMC for spectral parameter estimation
+   * - 28b
+     - ``unfold_bayesian_foils``
+     - Bayesian
+     - `prior_model`, `relative_uncertainty`, `response_uncertainty`, `response_covariance`, `n_walkers`, `n_steps`, `burn_in`, `n_response_samples`
+     - —
+     - Parametric Bayesian foil unfolding (Butt et al. 2026): Gaussian peaks + Maxwellian/Weisskopf continuum, affine-invariant ensemble MCMC, response-matrix uncertainty propagation, chi2_reduced/sigma_phi_ave and prior×group sensitivity sweep. See :ref:`math-bayesian`.
    * - 29
      - ``unfold_mystic``
      - Optimization

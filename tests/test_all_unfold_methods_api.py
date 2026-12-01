@@ -180,6 +180,7 @@ class TestAllUnfoldMethodsImported:
         "unfold_gurobi", "unfold_mosek", "unfold_cplex", "unfold_copt", "unfold_xpress",
         "unfold_interval_center", "unfold_interval_pia", "unfold_interval_matrix",
         "unfold_interval_regularization",
+        "unfold_bayesian_foils",
     ])
     def test_method_is_detector_attribute(self, method_name: str) -> None:
         assert hasattr(Detector, method_name), \
@@ -202,6 +203,7 @@ class TestAllUnfoldMethodsImported:
             "unfold_vasin", "unfold_fisher_information", "unfold_nonextensive",
             "unfold_gurobi", "unfold_mosek", "unfold_cplex",
             "unfold_copt", "unfold_xpress",
+            "unfold_bayesian_foils",
         }
         missing = names - set(core.__all__)
         assert not missing, f"missing from core.__all__: {sorted(missing)}"
@@ -325,6 +327,13 @@ SMOKE_KWARGS: dict[str, dict[str, Any]] = {
     "unfold_interval_pia": dict(tv_bound=20.0),
     "unfold_interval_matrix": dict(sensitivity_uncertainties=0.05),
     "unfold_interval_regularization": dict(tau=0.05),
+    "unfold_bayesian_foils": dict(
+        prior_model="weisskopf",
+        n_walkers=8,
+        n_steps=20,
+        burn_in=5,
+        random_state=0,
+    ),
 }
 
 #: Required output keys per ``_standardize_output`` in _base_unfolder.py.
@@ -568,6 +577,15 @@ class TestParameterAssignment:
             tau_grid=[0.0, 0.05, 0.1], smoothing="variation",
             face_slack=0.1,
         ),
+        "unfold_bayesian_foils": dict(
+            prior_model="1g+weisskopf",
+            relative_uncertainty=0.05,
+            response_uncertainty=0.01,
+            n_walkers=8,
+            n_steps=20,
+            burn_in=5,
+            n_response_samples=1,
+        ),
     }
 
     @pytest.mark.parametrize("method_name", list(PARAM_OVERRIDES.keys()))
@@ -603,6 +621,7 @@ class TestParameterAssignment:
         "unfold_gurobi", "unfold_mosek", "unfold_cplex", "unfold_copt", "unfold_xpress",
         "unfold_interval_center", "unfold_interval_pia", "unfold_interval_matrix",
         "unfold_interval_regularization",
+        "unfold_bayesian_foils",
     ])
     def test_unexpected_kwarg_raises(
         self, detector: Detector, simple_readings: dict[str, float],
@@ -627,7 +646,8 @@ class TestParameterAssignment:
         "unfold_rfsp_jul", "unfold_scipy_direct_method", "unfold_staysl",
         "unfold_tikhonov_legendre", "unfold_lavrentiev", "unfold_ensemble",
         "unfold_vasin", "unfold_fisher_information", "unfold_nonextensive",
-        "unfold_gurobi", "unfold_mosek", "unfold_cplex", "unfold_copt", "unfold_xpress"
+        "unfold_gurobi", "unfold_mosek", "unfold_cplex", "unfold_copt", "unfold_xpress",
+        "unfold_bayesian_foils",
     ])
     def test_initial_spectrum_kwarg(
         self, detector: Detector, simple_readings: dict[str, float],
@@ -772,6 +792,8 @@ class TestNotebooksExecute:
         "92-nonextensive-iaea.ipynb": "unfold_nonextensive",
         "93-mfi-vs-tr-benchmark.ipynb": "unfold_fisher_information",
         "94-fisher-information-iaea.ipynb": "unfold_fisher_information",
+        "95-maxiet-iaea.ipynb": "unfold_maxed",
+        "97-bayesian-foils-iaea.ipynb": "unfold_bayesian_foils",
     }
 
     @pytest.fixture(autouse=True)

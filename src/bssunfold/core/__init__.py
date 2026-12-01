@@ -18,6 +18,17 @@ from .conditioning import (
 )
 from .detector import Detector
 from .dose_calculation import calculate_dose_rates
+from .initial_spectrum import (
+    MaxietFit,
+    PriorSuggestion,
+    fit_maxiet_spectrum,
+    list_reference_spectra,
+    load_reference_spectrum,
+    maxiet_basis,
+    maxiet_spectrum,
+    rank_initial_spectra,
+    suggest_initial_spectrum,
+)
 from .regularization import (
     compare_regularization_methods,
     cosine_similarity_selection,
@@ -73,6 +84,14 @@ from .unfold_bayes import solve_bayes, unfold_bayes
 from .unfold_bayes_spline_regularization import (
     solve_bayes_spline,
     unfold_bayes_spline_regularization,
+)
+from .unfold_bayesian_foils import (
+    PRESET_PRIOR_MODELS,
+    bayesian_foils_fit_metrics,
+    bayesian_foils_sensitivity,
+    rebin_sensitivities,
+    solve_bayesian_foils,
+    unfold_bayesian_foils,
 )
 from .unfold_bayesian_parametric import solve_bayesian_parametric
 from .unfold_binned import (
@@ -327,6 +346,16 @@ unfold_randomized_kaczmarz.unfold_randomized_kaczmarz = unfold_randomized_kaczma
 __all__ = [
     # detector
     "Detector",
+    # initial-spectrum helpers
+    "MaxietFit",
+    "PriorSuggestion",
+    "fit_maxiet_spectrum",
+    "list_reference_spectra",
+    "load_reference_spectrum",
+    "maxiet_basis",
+    "maxiet_spectrum",
+    "rank_initial_spectra",
+    "suggest_initial_spectrum",
     # unfolding methods
     "solve_cvxpy",
     "solve_cuqi_bayesian",
@@ -581,6 +610,12 @@ __all__ = [
     "unfold_fruit_like",
     "solve_randomized_kaczmarz",
     "unfold_bayesian_parametric",
+    "unfold_bayesian_foils",
+    "solve_bayesian_foils",
+    "bayesian_foils_fit_metrics",
+    "bayesian_foils_sensitivity",
+    "rebin_sensitivities",
+    "PRESET_PRIOR_MODELS",
     "unfold_smt",
     "unfold_scip",
     "unfold_docplex",

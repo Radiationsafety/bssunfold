@@ -176,6 +176,14 @@ The following unfolding methods are available through the Detector class:
 
 .. autofunction:: bssunfold.core.unfold_bayesian_parametric.unfold_bayesian_parametric
 
+.. autofunction:: bssunfold.core.unfold_bayesian_foils.unfold_bayesian_foils
+
+.. autofunction:: bssunfold.core.unfold_bayesian_foils.solve_bayesian_foils
+
+.. autofunction:: bssunfold.core.unfold_bayesian_foils.bayesian_foils_fit_metrics
+
+.. autofunction:: bssunfold.core.unfold_bayesian_foils.bayesian_foils_sensitivity
+
 .. autofunction:: bssunfold.core.unfold_imaxed.unfold_imaxed
 
 .. autofunction:: bssunfold.core.unfold_amaxed.unfold_amaxed
@@ -518,6 +526,29 @@ grid is supplied.
 .. autofunction:: bssunfold.utils.comparison.dose_weighted_error
 
 .. autofunction:: bssunfold.utils.comparison.response_matrix_consistency
+
+Initial Spectrum Selection
+===========================
+
+.. autofunction:: bssunfold.core.initial_spectrum.list_reference_spectra
+
+.. autofunction:: bssunfold.core.initial_spectrum.load_reference_spectrum
+
+.. autofunction:: bssunfold.core.initial_spectrum.rank_initial_spectra
+
+.. autofunction:: bssunfold.core.initial_spectrum.suggest_initial_spectrum
+
+.. autofunction:: bssunfold.core.initial_spectrum.fit_maxiet_spectrum
+
+.. autofunction:: bssunfold.core.maxiet.fit_maxiet_system
+
+.. autofunction:: bssunfold.core.maxiet.maxiet_basis
+
+.. autofunction:: bssunfold.core.maxiet.maxiet_spectrum
+
+.. autoclass:: bssunfold.core.maxiet.MaxietFit
+   :members:
+   :undoc-members:
 
 Regularization Selection
 ========================

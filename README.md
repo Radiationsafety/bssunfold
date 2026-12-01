@@ -291,7 +291,7 @@ Methods are grouped into the following categories (all accessible as
 | Iterative | `unfold_landweber`, `unfold_mlem`, `unfold_mlem_stop`, `unfold_gravel`, `unfold_doroshenko`, `unfold_kaczmarz`, `unfold_sart`, `unfold_speckit` |
 | EM family | `unfold_osem`, `unfold_mapem`, `unfold_bsrem`, `unfold_osem_anlm`, `unfold_mlem_bs` |
 | Multi-sphere ratio | `unfold_sandii` (with `hybrid8_start` a-priori), `unfold_bunki`, `unfold_bunkiut`, `unfold_rebunki`, `unfold_nsduaz`, `unfold_ferdor` |
-| Bayesian | `unfold_bayes`, `unfold_mcmc`, `unfold_cuqi`, `unfold_zfit`, `unfold_eki` |
+| Bayesian | `unfold_bayes`, `unfold_bayesian_foils`, `unfold_mcmc`, `unfold_cuqi`, `unfold_zfit`, `unfold_eki` |
 | Maximum entropy | `unfold_maxed`, `unfold_imaxed`, `unfold_amaxed`, `unfold_nspline` |
 | Statistical regularization | `unfold_statreg`, `unfold_reconst`, `unfold_ssr`, `unfold_gee`, `unfold_louhi`, `unfold_uno` |
 | Optimization-based | `unfold_lmfit`, `unfold_mystic`, `unfold_smt`, `unfold_genetic`, `unfold_gnowee`, `unfold_scip`, `unfold_docplex`, `unfold_qubo`, `unfold_nnqp`, `unfold_qpmad` |
@@ -311,6 +311,23 @@ Per-method parameters, dependencies and descriptions:
 Built-in response functions, dose conversion coefficients, and the full
 regularization-parameter selection table:
 [docs — Package Overview](https://bssunfold.readthedocs.io/en/latest/overview.html)
+
+## 🧭 Initial Spectrum / Prior Selection
+
+For underdetermined unfolding, `bssunfold` provides GUESS-style reference-spectrum
+ranking and a MAXIET-style parametric prior:
+
+```python
+ranked = detector.rank_initial_spectra(readings, top_k=5)
+prior = detector.suggest_initial_spectrum(readings)   # PriorSuggestion.spectrum
+maxiet = detector.fit_maxiet_spectrum(readings)       # MaxietFit
+
+result = detector.unfold_maxed(readings, initial_spectrum=prior.spectrum)
+```
+
+Core helpers are also exported from `bssunfold.core`: `fit_maxiet_spectrum`,
+`maxiet_basis`, `maxiet_spectrum`, `list_reference_spectra`,
+`load_reference_spectrum`, `rank_initial_spectra`, `suggest_initial_spectrum`.
 
 ## 📊 Spectrum Comparison
 

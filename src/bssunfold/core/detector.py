@@ -4,7 +4,7 @@ This module contains the main Detector class which provides methods for
 neutron spectrum unfolding using various algorithms.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from typing import Any
 
@@ -34,6 +34,19 @@ from .dose_calculation import (
 from .dose_calculation import (
     energy_bin_edges as _bin_edges_from_centers,
 )
+from .initial_spectrum import (
+    MaxietFit,
+    PriorSuggestion,
+)
+from .initial_spectrum import (
+    fit_maxiet_spectrum as _fit_maxiet_spectrum,
+)
+from .initial_spectrum import (
+    rank_initial_spectra as _rank_initial_spectra,
+)
+from .initial_spectrum import (
+    suggest_initial_spectrum as _suggest_initial_spectrum,
+)
 from .regularization import (
     compare_regularization_methods as compare_reg_util,
 )
@@ -49,6 +62,12 @@ from .unfold_amg import unfold_amg as unfold_amg_impl
 from .unfold_bayes import unfold_bayes as unfold_bayes_impl
 from .unfold_bayes_spline_regularization import (
     unfold_bayes_spline_regularization as unfold_bayes_spline_impl,
+)
+from .unfold_bayesian_foils import (
+    bayesian_foils_sensitivity as _bayesian_foils_sensitivity,
+)
+from .unfold_bayesian_foils import (
+    unfold_bayesian_foils as unfold_bayesian_foils_impl,
 )
 from .unfold_bayesian_parametric import (
     unfold_bayesian_parametric as unfold_bayesian_parametric_impl,
@@ -498,6 +517,84 @@ class Detector:
         b = np.array([readings[name] for name in selected], dtype=float)
         A = np.array([self.sensitivities[name] for name in selected], dtype=float)
         return A, b, selected
+
+    def suggest_initial_spectrum(
+        self,
+        readings: dict[str, float],
+        *,
+        reading_uncertainties: dict[str, float] | np.ndarray | None = None,
+        relative_uncertainty: float = 0.05,
+        max_neutron_energy: float | None = None,
+        candidates: Sequence[str] | None = None,
+        include_maxiet: bool = True,
+    ) -> PriorSuggestion:
+        """Pick the best prior spectrum for ``readings``.
+
+        The returned ``spectrum`` is on this detector's (optionally masked)
+        energy grid and can be passed directly as ``initial_spectrum`` to any
+        ``unfold_*`` method.  A MAXIET-style parametric candidate takes part
+        in the ranking unless ``include_maxiet=False``.
+        """
+        return _suggest_initial_spectrum(
+            self._validate_readings(readings),
+            self.E_MeV,
+            self.sensitivities,
+            reading_uncertainties=reading_uncertainties,
+            relative_uncertainty=relative_uncertainty,
+            max_neutron_energy=max_neutron_energy,
+            candidates=candidates,
+            include_maxiet=include_maxiet,
+        )
+
+    def rank_initial_spectra(
+        self,
+        readings: dict[str, float],
+        *,
+        reading_uncertainties: dict[str, float] | np.ndarray | None = None,
+        relative_uncertainty: float = 0.05,
+        max_neutron_energy: float | None = None,
+        candidates: Sequence[str] | None = None,
+        top_k: int = 5,
+        include_maxiet: bool = True,
+    ) -> list[PriorSuggestion]:
+        """Return the ``top_k`` reference spectra ranked by chi-squared."""
+        return _rank_initial_spectra(
+            self._validate_readings(readings),
+            self.E_MeV,
+            self.sensitivities,
+            reading_uncertainties=reading_uncertainties,
+            relative_uncertainty=relative_uncertainty,
+            max_neutron_energy=max_neutron_energy,
+            candidates=candidates,
+            top_k=top_k,
+            include_maxiet=include_maxiet,
+        )
+
+    def fit_maxiet_spectrum(
+        self,
+        readings: dict[str, float],
+        *,
+        reading_uncertainties: dict[str, float] | np.ndarray | None = None,
+        relative_uncertainty: float = 0.05,
+        max_neutron_energy: float | None = None,
+        temperatures: Sequence[float] | None = None,
+        slopes: Sequence[float] | None = None,
+        thermal_ratios: Sequence[float] | None = None,
+        shape: float = 0.0,
+    ) -> MaxietFit:
+        """Fit a MAXIET-style thermal + power-law spectrum to ``readings``."""
+        return _fit_maxiet_spectrum(
+            self._validate_readings(readings),
+            self.E_MeV,
+            self.sensitivities,
+            reading_uncertainties=reading_uncertainties,
+            relative_uncertainty=relative_uncertainty,
+            max_neutron_energy=max_neutron_energy,
+            temperatures=temperatures,
+            slopes=slopes,
+            thermal_ratios=thermal_ratios,
+            shape=shape,
+        )
 
     def _standardize_output(
         self,
@@ -9833,6 +9930,148 @@ class Detector:
             random_state=random_state,
         )
         return self._expand_result(result, mask, readings)
+
+    def unfold_bayesian_foils(
+        self,
+        readings: dict[str, float],
+        initial_spectrum: np.ndarray | None = None,
+        prior_model: str | dict[str, Any] = "weisskopf",
+        relative_uncertainty: float = 0.05,
+        response_uncertainty: dict[str, float] | float | np.ndarray | None = None,
+        response_covariance: np.ndarray | None = None,
+        n_walkers: int = 32,
+        n_steps: int = 400,
+        burn_in: int = 100,
+        n_response_samples: int = 1,
+        calculate_errors: bool = False,
+        noise_level: float = 0.01,
+        n_montecarlo: int = 100,
+        save_result: bool = False,
+        random_state: int | None = None,
+        max_neutron_energy: float | None = None,
+        reading_uncertainties: dict[str, float] | np.ndarray | None = None,
+        reading_covariance: np.ndarray | None = None,
+        noise_model: str = "gaussian",
+        measurement_time: float | None = None,
+    ) -> dict[str, Any]:
+        """Parametric Bayesian unfolding for dosimetry foils.
+
+        Clean-room implementation of Butt et al. (2026), NIMA A 1096
+        172265: Gaussian fast-neutron peaks plus a Maxwellian or
+        Weisskopf evaporation continuum, uniform bounded parameter prior,
+        Gaussian reaction-rate likelihood, and an affine-invariant
+        ensemble sampler.  Response-matrix uncertainty is propagated by
+        pooling posterior samples from independent matrix draws.
+
+        Parameters
+        ----------
+        readings : dict[str, float]
+            Reaction rates / detector readings.
+        initial_spectrum : np.ndarray, optional
+            Accepted for API consistency; the prior is parametric.
+        prior_model : str or dict, optional
+            Preset name (``'weisskopf'``, ``'maxwellian'``,
+            ``'1g+weisskopf'``, ``'1g+maxwellian'``, ``'2g+weisskopf'``,
+            ``'2g+maxwellian'``) or an explicit component specification.
+        relative_uncertainty : float, optional
+            Fallback relative 1-sigma on readings (default 0.05).
+        response_uncertainty : float, dict or array, optional
+            Relative 1-sigma of response-matrix elements: scalar, per
+            detector dict, per-reading vector or full ``(m, n)`` array.
+        response_covariance : np.ndarray, optional
+            Full covariance of the flattened response matrix.
+        n_walkers, n_steps, burn_in : int, optional
+            Ensemble size, number of stretch moves and warm-up steps.
+        n_response_samples : int, optional
+            Number of response-matrix draws to pool (default 1).
+        calculate_errors, noise_level, n_montecarlo : optional
+            Standard Monte-Carlo uncertainty propagation.
+        random_state : int, optional
+            Seed for reproducible sampling.
+        max_neutron_energy : float, optional
+            Restrict the energy grid before unfolding.
+
+        Returns
+        -------
+        dict
+            Standard result dictionary plus ``bayesian_foils_stats`` with
+            posterior parameter samples/covariance, credible bands,
+            acceptance fraction, autocorrelation time, chi-squared and
+            mean spectrum uncertainty ``sigma_phi_ave``.
+        """
+        mask = self._max_energy_mask(max_neutron_energy)
+        result = unfold_bayesian_foils_impl(
+            detector_names=self.detector_names,
+            n_energy_bins=int(mask.sum()),
+            E_MeV=self.E_MeV[mask],
+            sensitivities={k: v[mask] for k, v in self.sensitivities.items()},
+            cc_icrp116={k: v[mask] for k, v in self._get_interpolated_cc().items()},
+            save_result_callback=self._save_result,
+            ln_steps=self.ln_steps[mask],
+            readings=readings,
+            initial_spectrum=initial_spectrum,
+            prior_model=prior_model,
+            relative_uncertainty=relative_uncertainty,
+            response_uncertainty=response_uncertainty,
+            response_covariance=response_covariance,
+            n_walkers=n_walkers,
+            n_steps=n_steps,
+            burn_in=burn_in,
+            n_response_samples=n_response_samples,
+            calculate_errors=calculate_errors,
+            noise_level=noise_level,
+            n_montecarlo=n_montecarlo,
+            save_result=save_result,
+            random_state=random_state,
+            noise_model=noise_model,
+            measurement_time=measurement_time,
+            reading_uncertainties=reading_uncertainties,
+            reading_covariance=reading_covariance,
+        )
+        return self._expand_result(result, mask, readings)
+
+    def bayesian_foils_sensitivity(
+        self,
+        readings: dict[str, float],
+        *,
+        prior_models: tuple[str | dict[str, Any], ...] = (
+            "weisskopf",
+            "1g+weisskopf",
+            "2g+weisskopf",
+        ),
+        group_structures: tuple[int, ...] = (10, 20, 30, 40, 50),
+        relative_uncertainty: float = 0.05,
+        response_uncertainty: float = 0.0,
+        n_walkers: int = 16,
+        n_steps: int = 200,
+        burn_in: int = 50,
+        n_response_samples: int = 1,
+        random_state: int | None = None,
+        max_neutron_energy: float | None = None,
+        reading_uncertainties: dict[str, float] | np.ndarray | None = None,
+    ) -> dict[str, Any]:
+        """Sweep prior models and group structures (structural uncertainty).
+
+        Every combination is unfolded on a conservatively rebinned
+        detector and scored with reduced chi-squared (with the paper's
+        ``1/(m - p)`` penalty) and mean relative spectrum uncertainty.
+        Returns ``{'runs': [...], 'best': <index or None>}``.
+        """
+        return _bayesian_foils_sensitivity(
+            self,
+            self._validate_readings(readings),
+            prior_models=prior_models,
+            group_structures=group_structures,
+            relative_uncertainty=relative_uncertainty,
+            response_uncertainty=response_uncertainty,
+            n_walkers=n_walkers,
+            n_steps=n_steps,
+            burn_in=burn_in,
+            n_response_samples=n_response_samples,
+            random_state=random_state,
+            max_neutron_energy=max_neutron_energy,
+            reading_uncertainties=reading_uncertainties,
+        )
 
     def unfold_bayesian_parametric(
         self,

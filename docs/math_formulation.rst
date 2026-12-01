@@ -824,7 +824,8 @@ Bayesian and Stochastic Methods
 -------------------------------
 
 Methods: ``unfold_bayes``, ``unfold_bayes_spline_regularization``,
-``unfold_bayesian_parametric``, ``unfold_mcmc``, ``unfold_eki``.
+``unfold_bayesian_parametric``, ``unfold_bayesian_foils``,
+``unfold_mcmc``, ``unfold_eki``.
 
 The posterior density combines the likelihood and prior terms,
 
@@ -877,6 +878,36 @@ variance :math:`B`,
    \hat V = \frac{n-1}{n}\,W + \frac{B}{n},
    \qquad
    \hat R = \sqrt{\frac{\hat V}{W}},
+
+**Parametric Bayesian foil unfolding.** ``unfold_bayesian_foils`` follows
+the parametric Bayesian workflow of Butt et al. (2026, NIMA A 1096
+172265).  The spectrum is written as a sum of Gaussian direct-reaction
+peaks and a Maxwellian or Weisskopf evaporation continuum with
+parameters :math:`\boldsymbol{\alpha}`.  A uniform bounded prior
+:math:`P(\boldsymbol{\alpha})` enforces physical limits; the likelihood
+uses measured reaction rates :math:`N_i` and uncertainties
+:math:`\sigma_i`,
+
+.. math::
+
+   P(\mathbf{N}\mid \boldsymbol{\alpha},\mathbf{R})
+   \propto \prod_{i=1}^{m}
+   \exp\!\left[-\frac{1}{2}
+   \left(\frac{N_i-\sum_j R_{ij}\Phi_j(\boldsymbol{\alpha})}{\sigma_i}
+   \right)^2\right].
+
+Response-matrix uncertainty is propagated by sampling
+:math:`\mathbf{R}` draws and pooling posterior samples.  Solution quality
+is reported with
+
+.. math::
+
+   \chi^2_\nu = \frac{1}{m-p}\sum_{i=1}^{m}
+   \left(\frac{\mu_i-N_i}{\sigma_i}\right)^2,
+   \qquad
+   \bar{\sigma}_\Phi = \frac{1}{n}\sum_{j=1}^{n}\sigma_{\Phi,j},
+
+where :math:`p` is the number of free parameters.
 
 (Gelman and Rubin, 1992; Brooks and Gelman, 1998); the threshold
 :math:`\hat R < 1.05` used by the package is a common practical choice,
