@@ -19,9 +19,13 @@ from .conditioning import (
 from .detector import Detector
 from .dose_calculation import calculate_dose_rates
 from .initial_spectrum import (
+    MaxietFit,
     PriorSuggestion,
+    fit_maxiet_spectrum,
     list_reference_spectra,
     load_reference_spectrum,
+    maxiet_basis,
+    maxiet_spectrum,
     rank_initial_spectra,
     suggest_initial_spectrum,
 )
@@ -335,9 +339,13 @@ __all__ = [
     # detector
     "Detector",
     # initial-spectrum helpers
+    "MaxietFit",
     "PriorSuggestion",
+    "fit_maxiet_spectrum",
     "list_reference_spectra",
     "load_reference_spectrum",
+    "maxiet_basis",
+    "maxiet_spectrum",
     "rank_initial_spectra",
     "suggest_initial_spectrum",
     # unfolding methods

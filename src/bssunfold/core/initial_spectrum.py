@@ -22,11 +22,21 @@ from pathlib import Path
 import numpy as np
 
 from .dose_calculation import energy_bin_edges
+from .maxiet import (
+    MaxietFit,
+    fit_maxiet_system,
+    maxiet_basis,
+    maxiet_spectrum,
+)
 
 __all__ = [
+    "MaxietFit",
     "PriorSuggestion",
+    "fit_maxiet_spectrum",
     "list_reference_spectra",
     "load_reference_spectrum",
+    "maxiet_basis",
+    "maxiet_spectrum",
     "rank_initial_spectra",
     "suggest_initial_spectrum",
 ]
@@ -176,7 +186,7 @@ def load_reference_spectrum(
     return E, rebinned / np.log(edges[1:] / edges[:-1])
 
 
-def rank_initial_spectra(
+def _prepare_scoring(
     readings: dict[str, float],
     E_MeV: np.ndarray,
     sensitivities: dict[str, np.ndarray],
@@ -185,16 +195,8 @@ def rank_initial_spectra(
     reading_uncertainties: dict[str, float] | np.ndarray | None = None,
     relative_uncertainty: float = 0.05,
     max_neutron_energy: float | None = None,
-    candidates: Sequence[str] | None = None,
-    top_k: int | None = None,
-    include_baselines: bool = True,
-) -> list[PriorSuggestion]:
-    """Rank reference spectra by how well they explain ``readings``.
-
-    Each candidate is rebinned onto ``E_MeV``, folded with the detector
-    response and scaled by a single weighted-least-squares factor before the
-    chi-squared is evaluated.  No unfolding is performed here.
-    """
+) -> tuple[np.ndarray, np.ndarray, list[str], np.ndarray, np.ndarray, np.ndarray]:
+    """Validate inputs and build ``(E, mask, detectors, A, b, sigma)``."""
     if not np.isfinite(relative_uncertainty) or relative_uncertainty <= 0:
         raise ValueError("relative_uncertainty must be a positive finite number")
     E = np.asarray(E_MeV, dtype=float)
@@ -204,21 +206,6 @@ def rank_initial_spectra(
     if mask.sum() < 2:
         raise ValueError("max_neutron_energy leaves fewer than two energy bins")
     E_use = E[mask]
-
-    manifest = _read_manifest()
-    names = list(candidates) if candidates is not None else list(manifest)
-    if include_baselines:
-        for baseline in _BASELINES:
-            if baseline not in names:
-                names.append(baseline)
-    if not names:
-        raise ValueError("No candidate reference spectra were selected")
-    unknown = [name for name in names if name not in manifest]
-    if unknown:
-        raise ValueError(
-            f"Unknown reference spectra: {', '.join(unknown)}; "
-            f"available: {', '.join(sorted(manifest))}"
-        )
 
     if detector_names is None:
         detector_names = [name for name in sensitivities if name in readings]
@@ -257,6 +244,91 @@ def rank_initial_spectra(
     if sigma.shape != b.shape or np.any(~np.isfinite(sigma)) or np.any(sigma <= 0):
         raise ValueError("reading_uncertainties must be positive and match readings")
 
+    return E_use, mask, detector_names, A, b, sigma
+
+
+def fit_maxiet_spectrum(
+    readings: dict[str, float],
+    E_MeV: np.ndarray,
+    sensitivities: dict[str, np.ndarray],
+    *,
+    detector_names: Sequence[str] | None = None,
+    reading_uncertainties: dict[str, float] | np.ndarray | None = None,
+    relative_uncertainty: float = 0.05,
+    max_neutron_energy: float | None = None,
+    temperatures: Sequence[float] | None = None,
+    slopes: Sequence[float] | None = None,
+    thermal_ratios: Sequence[float] | None = None,
+    shape: float = 0.0,
+) -> MaxietFit:
+    """Fit a MAXIET-style spectrum directly to detector readings."""
+    E_use, _, _, A, b, sigma = _prepare_scoring(
+        readings,
+        E_MeV,
+        sensitivities,
+        detector_names=detector_names,
+        reading_uncertainties=reading_uncertainties,
+        relative_uncertainty=relative_uncertainty,
+        max_neutron_energy=max_neutron_energy,
+    )
+    return fit_maxiet_system(
+        E_use,
+        A,
+        b,
+        sigma,
+        temperatures=temperatures,
+        slopes=slopes,
+        thermal_ratios=thermal_ratios,
+        shape=shape,
+    )
+
+
+def rank_initial_spectra(
+    readings: dict[str, float],
+    E_MeV: np.ndarray,
+    sensitivities: dict[str, np.ndarray],
+    *,
+    detector_names: Sequence[str] | None = None,
+    reading_uncertainties: dict[str, float] | np.ndarray | None = None,
+    relative_uncertainty: float = 0.05,
+    max_neutron_energy: float | None = None,
+    candidates: Sequence[str] | None = None,
+    top_k: int | None = None,
+    include_baselines: bool = True,
+    include_maxiet: bool = True,
+) -> list[PriorSuggestion]:
+    """Rank reference spectra by how well they explain ``readings``.
+
+    Library spectra are rebinned onto ``E_MeV``, folded with the detector
+    response and scaled by one weighted-least-squares factor.  A MAXIET-style
+    parametric spectrum is fitted and added to the ranking by default.  No
+    unfolding is performed here.
+    """
+    E_use, _, _, A, b, sigma = _prepare_scoring(
+        readings,
+        E_MeV,
+        sensitivities,
+        detector_names=detector_names,
+        reading_uncertainties=reading_uncertainties,
+        relative_uncertainty=relative_uncertainty,
+        max_neutron_energy=max_neutron_energy,
+    )
+
+    manifest = _read_manifest()
+    names = list(candidates) if candidates is not None else list(manifest)
+    if include_baselines:
+        for baseline in _BASELINES:
+            if baseline not in names:
+                names.append(baseline)
+    if not names and not include_maxiet:
+        raise ValueError("No candidate reference spectra were selected")
+    unknown = [name for name in names if name not in manifest]
+    if unknown:
+        raise ValueError(
+            f"Unknown reference spectra: {', '.join(unknown)}; "
+            f"available: {', '.join(sorted(manifest))}"
+        )
+
     results: list[PriorSuggestion] = []
     for name in names:
         _, phi = load_reference_spectrum(name, E_use)
@@ -276,6 +348,19 @@ def rank_initial_spectra(
                 scale=scale,
                 scores={},
                 source=manifest[name].source,
+            )
+        )
+
+    if include_maxiet:
+        fit = fit_maxiet_system(E_use, A, b, sigma)
+        results.append(
+            PriorSuggestion(
+                name="maxiet",
+                spectrum=fit.spectrum,
+                chi_squared=fit.chi_squared,
+                scale=float(sum(fit.coefficients)),
+                scores={},
+                source=fit.source,
             )
         )
     if not results:

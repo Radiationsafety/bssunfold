@@ -35,7 +35,11 @@ from .dose_calculation import (
     energy_bin_edges as _bin_edges_from_centers,
 )
 from .initial_spectrum import (
+    MaxietFit,
     PriorSuggestion,
+)
+from .initial_spectrum import (
+    fit_maxiet_spectrum as _fit_maxiet_spectrum,
 )
 from .initial_spectrum import (
     rank_initial_spectra as _rank_initial_spectra,
@@ -516,12 +520,14 @@ class Detector:
         relative_uncertainty: float = 0.05,
         max_neutron_energy: float | None = None,
         candidates: Sequence[str] | None = None,
+        include_maxiet: bool = True,
     ) -> PriorSuggestion:
-        """Pick the best library spectrum to use as an unfolding prior.
+        """Pick the best prior spectrum for ``readings``.
 
         The returned ``spectrum`` is on this detector's (optionally masked)
         energy grid and can be passed directly as ``initial_spectrum`` to any
-        ``unfold_*`` method.  See :func:`rank_initial_spectra`.
+        ``unfold_*`` method.  A MAXIET-style parametric candidate takes part
+        in the ranking unless ``include_maxiet=False``.
         """
         return _suggest_initial_spectrum(
             self._validate_readings(readings),
@@ -531,6 +537,7 @@ class Detector:
             relative_uncertainty=relative_uncertainty,
             max_neutron_energy=max_neutron_energy,
             candidates=candidates,
+            include_maxiet=include_maxiet,
         )
 
     def rank_initial_spectra(
@@ -542,6 +549,7 @@ class Detector:
         max_neutron_energy: float | None = None,
         candidates: Sequence[str] | None = None,
         top_k: int = 5,
+        include_maxiet: bool = True,
     ) -> list[PriorSuggestion]:
         """Return the ``top_k`` reference spectra ranked by chi-squared."""
         return _rank_initial_spectra(
@@ -553,6 +561,33 @@ class Detector:
             max_neutron_energy=max_neutron_energy,
             candidates=candidates,
             top_k=top_k,
+            include_maxiet=include_maxiet,
+        )
+
+    def fit_maxiet_spectrum(
+        self,
+        readings: dict[str, float],
+        *,
+        reading_uncertainties: dict[str, float] | np.ndarray | None = None,
+        relative_uncertainty: float = 0.05,
+        max_neutron_energy: float | None = None,
+        temperatures: Sequence[float] | None = None,
+        slopes: Sequence[float] | None = None,
+        thermal_ratios: Sequence[float] | None = None,
+        shape: float = 0.0,
+    ) -> MaxietFit:
+        """Fit a MAXIET-style thermal + power-law spectrum to ``readings``."""
+        return _fit_maxiet_spectrum(
+            self._validate_readings(readings),
+            self.E_MeV,
+            self.sensitivities,
+            reading_uncertainties=reading_uncertainties,
+            relative_uncertainty=relative_uncertainty,
+            max_neutron_energy=max_neutron_energy,
+            temperatures=temperatures,
+            slopes=slopes,
+            thermal_ratios=thermal_ratios,
+            shape=shape,
         )
 
     def _standardize_output(
