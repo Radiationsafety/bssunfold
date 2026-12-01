@@ -527,6 +527,29 @@ grid is supplied.
 
 .. autofunction:: bssunfold.utils.comparison.response_matrix_consistency
 
+Initial Spectrum Selection
+===========================
+
+.. autofunction:: bssunfold.core.initial_spectrum.list_reference_spectra
+
+.. autofunction:: bssunfold.core.initial_spectrum.load_reference_spectrum
+
+.. autofunction:: bssunfold.core.initial_spectrum.rank_initial_spectra
+
+.. autofunction:: bssunfold.core.initial_spectrum.suggest_initial_spectrum
+
+.. autofunction:: bssunfold.core.initial_spectrum.fit_maxiet_spectrum
+
+.. autofunction:: bssunfold.core.maxiet.fit_maxiet_system
+
+.. autofunction:: bssunfold.core.maxiet.maxiet_basis
+
+.. autofunction:: bssunfold.core.maxiet.maxiet_spectrum
+
+.. autoclass:: bssunfold.core.maxiet.MaxietFit
+   :members:
+   :undoc-members:
+
 Regularization Selection
 ========================
 

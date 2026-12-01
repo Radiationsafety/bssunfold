@@ -181,6 +181,25 @@ categories:
          style Q fill:#e8f0fe
          style R fill:#e8f0fe
 
+Initial Spectrum / Prior Selection
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+For underdetermined BSS unfolding, ``Detector`` can rank reference spectra and
+fit a MAXIET-style parametric prior before passing it as ``initial_spectrum``:
+
+.. code-block:: python
+
+    ranked = detector.rank_initial_spectra(readings, top_k=5)
+    prior = detector.suggest_initial_spectrum(readings)
+    maxiet = detector.fit_maxiet_spectrum(readings)
+
+    result = detector.unfold_maxed(readings, initial_spectrum=prior.spectrum)
+
+The core helpers ``list_reference_spectra``, ``load_reference_spectrum``,
+``rank_initial_spectra``, ``suggest_initial_spectrum``, ``fit_maxiet_spectrum``,
+``maxiet_basis``, ``maxiet_spectrum`` and ``MaxietFit`` are exported from
+``bssunfold.core``.
+
 Method Reference
 ~~~~~~~~~~~~~~~~
 

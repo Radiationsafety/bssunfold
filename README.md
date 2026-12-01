@@ -312,6 +312,23 @@ Built-in response functions, dose conversion coefficients, and the full
 regularization-parameter selection table:
 [docs — Package Overview](https://bssunfold.readthedocs.io/en/latest/overview.html)
 
+## 🧭 Initial Spectrum / Prior Selection
+
+For underdetermined unfolding, `bssunfold` provides GUESS-style reference-spectrum
+ranking and a MAXIET-style parametric prior:
+
+```python
+ranked = detector.rank_initial_spectra(readings, top_k=5)
+prior = detector.suggest_initial_spectrum(readings)   # PriorSuggestion.spectrum
+maxiet = detector.fit_maxiet_spectrum(readings)       # MaxietFit
+
+result = detector.unfold_maxed(readings, initial_spectrum=prior.spectrum)
+```
+
+Core helpers are also exported from `bssunfold.core`: `fit_maxiet_spectrum`,
+`maxiet_basis`, `maxiet_spectrum`, `list_reference_spectra`,
+`load_reference_spectrum`, `rank_initial_spectra`, `suggest_initial_spectrum`.
+
 ## 📊 Spectrum Comparison
 
 Compare two or more unfolded spectra using 41 metrics.
