@@ -83,6 +83,7 @@ categories:
         D --> D4["unfold_zfit"]
         D --> D5["unfold_eki"]
         D --> D6["unfold_cuqi"]
+        D --> D7["unfold_bayesian_foils"]
 
         E --> E1["unfold_maxed"]
         E --> E2["unfold_imaxed"]
@@ -361,6 +362,12 @@ Method Reference
      - `n_samples`, `burn_in`, `proposal_scale`, `prior_mean`, `prior_std`
      - —
      - Metropolis-Hastings MCMC for spectral parameter estimation
+   * - 28b
+     - ``unfold_bayesian_foils``
+     - Bayesian
+     - `prior_model`, `relative_uncertainty`, `response_uncertainty`, `response_covariance`, `n_walkers`, `n_steps`, `burn_in`, `n_response_samples`
+     - —
+     - Parametric Bayesian foil unfolding (Butt et al. 2026): Gaussian peaks + Maxwellian/Weisskopf continuum, affine-invariant ensemble MCMC, response-matrix uncertainty propagation, chi2_reduced/sigma_phi_ave and prior×group sensitivity sweep. See :ref:`math-bayesian`.
    * - 29
      - ``unfold_mystic``
      - Optimization

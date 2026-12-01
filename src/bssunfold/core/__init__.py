@@ -85,6 +85,14 @@ from .unfold_bayes_spline_regularization import (
     solve_bayes_spline,
     unfold_bayes_spline_regularization,
 )
+from .unfold_bayesian_foils import (
+    PRESET_PRIOR_MODELS,
+    bayesian_foils_fit_metrics,
+    bayesian_foils_sensitivity,
+    rebin_sensitivities,
+    solve_bayesian_foils,
+    unfold_bayesian_foils,
+)
 from .unfold_bayesian_parametric import solve_bayesian_parametric
 from .unfold_binned import (
     build_bin_lookup,
@@ -602,6 +610,12 @@ __all__ = [
     "unfold_fruit_like",
     "solve_randomized_kaczmarz",
     "unfold_bayesian_parametric",
+    "unfold_bayesian_foils",
+    "solve_bayesian_foils",
+    "bayesian_foils_fit_metrics",
+    "bayesian_foils_sensitivity",
+    "rebin_sensitivities",
+    "PRESET_PRIOR_MODELS",
     "unfold_smt",
     "unfold_scip",
     "unfold_docplex",

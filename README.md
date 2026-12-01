@@ -291,7 +291,7 @@ Methods are grouped into the following categories (all accessible as
 | Iterative | `unfold_landweber`, `unfold_mlem`, `unfold_mlem_stop`, `unfold_gravel`, `unfold_doroshenko`, `unfold_kaczmarz`, `unfold_sart`, `unfold_speckit` |
 | EM family | `unfold_osem`, `unfold_mapem`, `unfold_bsrem`, `unfold_osem_anlm`, `unfold_mlem_bs` |
 | Multi-sphere ratio | `unfold_sandii` (with `hybrid8_start` a-priori), `unfold_bunki`, `unfold_bunkiut`, `unfold_rebunki`, `unfold_nsduaz`, `unfold_ferdor` |
-| Bayesian | `unfold_bayes`, `unfold_mcmc`, `unfold_cuqi`, `unfold_zfit`, `unfold_eki` |
+| Bayesian | `unfold_bayes`, `unfold_bayesian_foils`, `unfold_mcmc`, `unfold_cuqi`, `unfold_zfit`, `unfold_eki` |
 | Maximum entropy | `unfold_maxed`, `unfold_imaxed`, `unfold_amaxed`, `unfold_nspline` |
 | Statistical regularization | `unfold_statreg`, `unfold_reconst`, `unfold_ssr`, `unfold_gee`, `unfold_louhi`, `unfold_uno` |
 | Optimization-based | `unfold_lmfit`, `unfold_mystic`, `unfold_smt`, `unfold_genetic`, `unfold_gnowee`, `unfold_scip`, `unfold_docplex`, `unfold_qubo`, `unfold_nnqp`, `unfold_qpmad` |

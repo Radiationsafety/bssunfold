@@ -176,6 +176,14 @@ The following unfolding methods are available through the Detector class:
 
 .. autofunction:: bssunfold.core.unfold_bayesian_parametric.unfold_bayesian_parametric
 
+.. autofunction:: bssunfold.core.unfold_bayesian_foils.unfold_bayesian_foils
+
+.. autofunction:: bssunfold.core.unfold_bayesian_foils.solve_bayesian_foils
+
+.. autofunction:: bssunfold.core.unfold_bayesian_foils.bayesian_foils_fit_metrics
+
+.. autofunction:: bssunfold.core.unfold_bayesian_foils.bayesian_foils_sensitivity
+
 .. autofunction:: bssunfold.core.unfold_imaxed.unfold_imaxed
 
 .. autofunction:: bssunfold.core.unfold_amaxed.unfold_amaxed
