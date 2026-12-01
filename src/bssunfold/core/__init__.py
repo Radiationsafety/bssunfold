@@ -18,6 +18,13 @@ from .conditioning import (
 )
 from .detector import Detector
 from .dose_calculation import calculate_dose_rates
+from .initial_spectrum import (
+    PriorSuggestion,
+    list_reference_spectra,
+    load_reference_spectrum,
+    rank_initial_spectra,
+    suggest_initial_spectrum,
+)
 from .regularization import (
     compare_regularization_methods,
     cosine_similarity_selection,
@@ -327,6 +334,12 @@ unfold_randomized_kaczmarz.unfold_randomized_kaczmarz = unfold_randomized_kaczma
 __all__ = [
     # detector
     "Detector",
+    # initial-spectrum helpers
+    "PriorSuggestion",
+    "list_reference_spectra",
+    "load_reference_spectrum",
+    "rank_initial_spectra",
+    "suggest_initial_spectrum",
     # unfolding methods
     "solve_cvxpy",
     "solve_cuqi_bayesian",

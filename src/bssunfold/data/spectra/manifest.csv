@@ -1,0 +1,9 @@
+name,description,source,file
+iso_cf252,ISO 8529 Cf-252 neutron spectrum (IAEA Compendium),IAEA Compendium of Neutron Spectra and Detector Responses for Radiation Protection Purposes; column ISO_ref_Cf252 in tests/MonteCarlo_Calculated_spectra_from_IAEA_Comp_for_comparison.csv,iso_cf252.csv
+iso_cf252_2,ISO 8529 Cf-252 (alternate normalisation),IAEA Compendium; column ISO_ref_Cf252_2,iso_cf252_2.csv
+iso_ambe,"ISO 8529 Am-Be(alpha,n) neutron spectrum",IAEA Compendium; column ISO_ref_AmBe,iso_ambe.csv
+iso_amb,"ISO 8529 Am-B(alpha,n) neutron spectrum",IAEA Compendium; column ISO_ref_AmB,iso_amb.csv
+flat,Constant fluence per unit lethargy (analytic prior),Analytic: phi_ln(E) = const,flat.csv
+one_over_e,Falling 1/E spectrum in lethargy representation,Analytic: phi_ln(E) proportional to 1/E,one_over_e.csv
+maxwellian_thermal,"Thermal Maxwellian, kT = 0.0253 eV","Analytic: phi(E) proportional to E^1.5 exp(-E/kT), kT = 2.53e-8 MeV (293.6 K)",maxwellian_thermal.csv
+moderated_mix,Thermal + epithermal + fast mixture,Analytic mixture: 0.3 Maxwellian(0.0253 eV) + 0.5 1/E + 0.2 ISO Cf-252,moderated_mix.csv

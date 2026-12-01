@@ -4,7 +4,7 @@ This module contains the main Detector class which provides methods for
 neutron spectrum unfolding using various algorithms.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from typing import Any
 
@@ -33,6 +33,15 @@ from .dose_calculation import (
 )
 from .dose_calculation import (
     energy_bin_edges as _bin_edges_from_centers,
+)
+from .initial_spectrum import (
+    PriorSuggestion,
+)
+from .initial_spectrum import (
+    rank_initial_spectra as _rank_initial_spectra,
+)
+from .initial_spectrum import (
+    suggest_initial_spectrum as _suggest_initial_spectrum,
 )
 from .regularization import (
     compare_regularization_methods as compare_reg_util,
@@ -498,6 +507,53 @@ class Detector:
         b = np.array([readings[name] for name in selected], dtype=float)
         A = np.array([self.sensitivities[name] for name in selected], dtype=float)
         return A, b, selected
+
+    def suggest_initial_spectrum(
+        self,
+        readings: dict[str, float],
+        *,
+        reading_uncertainties: dict[str, float] | np.ndarray | None = None,
+        relative_uncertainty: float = 0.05,
+        max_neutron_energy: float | None = None,
+        candidates: Sequence[str] | None = None,
+    ) -> PriorSuggestion:
+        """Pick the best library spectrum to use as an unfolding prior.
+
+        The returned ``spectrum`` is on this detector's (optionally masked)
+        energy grid and can be passed directly as ``initial_spectrum`` to any
+        ``unfold_*`` method.  See :func:`rank_initial_spectra`.
+        """
+        return _suggest_initial_spectrum(
+            self._validate_readings(readings),
+            self.E_MeV,
+            self.sensitivities,
+            reading_uncertainties=reading_uncertainties,
+            relative_uncertainty=relative_uncertainty,
+            max_neutron_energy=max_neutron_energy,
+            candidates=candidates,
+        )
+
+    def rank_initial_spectra(
+        self,
+        readings: dict[str, float],
+        *,
+        reading_uncertainties: dict[str, float] | np.ndarray | None = None,
+        relative_uncertainty: float = 0.05,
+        max_neutron_energy: float | None = None,
+        candidates: Sequence[str] | None = None,
+        top_k: int = 5,
+    ) -> list[PriorSuggestion]:
+        """Return the ``top_k`` reference spectra ranked by chi-squared."""
+        return _rank_initial_spectra(
+            self._validate_readings(readings),
+            self.E_MeV,
+            self.sensitivities,
+            reading_uncertainties=reading_uncertainties,
+            relative_uncertainty=relative_uncertainty,
+            max_neutron_energy=max_neutron_energy,
+            candidates=candidates,
+            top_k=top_k,
+        )
 
     def _standardize_output(
         self,
