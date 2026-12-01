@@ -772,6 +772,7 @@ class TestNotebooksExecute:
         "92-nonextensive-iaea.ipynb": "unfold_nonextensive",
         "93-mfi-vs-tr-benchmark.ipynb": "unfold_fisher_information",
         "94-fisher-information-iaea.ipynb": "unfold_fisher_information",
+        "95-maxiet-iaea.ipynb": "unfold_maxed",
     }
 
     @pytest.fixture(autouse=True)
