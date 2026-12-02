@@ -7,6 +7,53 @@ The format is based on [Keep a Changelog],
 and this project adheres to [Semantic Versioning].
 
 
+## [0.34.0] - 2026-12-02
+
+### Added
+
+- **Reference-spectrum library and GUESS-style initial-spectrum selection**
+  (`core/initial_spectrum.py`): add a reference-spectrum library in
+  `src/bssunfold/data/spectra` (IAEA Compendium ISO and analytic spectra,
+  with `manifest.csv` and `PROVENANCE.md`), `list_reference_spectra`,
+  `load_reference_spectrum`, and GUESS-style prior selection
+  (`rank_initial_spectra`, `suggest_initial_spectrum`, `PriorSuggestion`)
+  that folds/scales candidates and ranks them by weighted chi-squared
+  (Sweezy et al. 2002, clean-room reimplementation; no BUMS source code).
+  Exposed as `Detector.suggest_initial_spectrum` /
+  `Detector.rank_initial_spectra`; unfolding defaults unchanged.
+- **MAXIET-style parametric prior** (`core/maxiet.py`): add a MAXIET-style
+  parametric starting spectrum (Maxwellian + power law, with thermal-bin tie
+  and shape flattening), fitted by weighted NNLS over temperature/slope/
+  thermal-ratio grids (`maxiet_basis`, `maxiet_spectrum`, `fit_maxiet_system`,
+  `MaxietFit`, `fit_maxiet_spectrum`). Included by default in
+  `rank_initial_spectra` / `suggest_initial_spectrum` (`include_maxiet=False`
+  to disable) and available as `Detector.fit_maxiet_spectrum`.
+- **Parametric Bayesian foil unfolding** (Butt et al. 2026,
+  `core/unfold_bayesian_foils.py`): add `solve_bayesian_foils` /
+  `unfold_bayesian_foils` / `Detector.unfold_bayesian_foils`, a clean-room
+  parametric Bayesian unfolding for dosimetry foils (Butt et al., Nucl.
+  Instrum. Methods Phys. Res. A 1096, 2027, doi:10.1016/j.nima.2026.172265).
+  Gaussian direct-reaction peaks plus Maxwellian/Weisskopf evaporation
+  continuum, affine-invariant ensemble MCMC, response-matrix uncertainty
+  propagation, `bayesian_foils_fit_metrics` / `bayesian_foils_sensitivity`,
+  preset prior models, and IAEA example notebook
+  `examples/97-bayesian-foils-iaea.ipynb`.
+
+### Changed
+
+- Require Python 3.11.5+ and drop vulnerable soupsieve fallback.
+
+### Security
+
+- Upgrade soupsieve and tornado to fix security advisories.
+
+### Documentation
+
+- Document MAXIET prior and initial spectrum selection; add IAEA notebook
+  comparing MAXIET, library and flat priors; README accessibility and
+  parametric example fixes.
+
+
 ## [0.33.0] - 2026-11-09
 
 ### Added
