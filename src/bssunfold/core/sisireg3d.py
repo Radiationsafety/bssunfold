@@ -63,7 +63,7 @@ Module API (R names in brackets):
 * ``wmean(coords, mu, x)`` [``wmeanR``],
 * ``wmean_exp(coords, mu, x)`` [``wmean_expR``],
 * ``wmean_ms(coords, mu, x)`` [``wmean_msR``],
-* ``ssr3d(coords, dat, k=None, fn=None, iter=1000)`` [``ssr3d`` +
+* ``ssr3d(coords, dat, k=None, fn=None, max_iter=1000)`` [``ssr3d`` +
   C ``ssr3dC``],
 * ``ssr3d_predict(model, xy, ms=False)`` [``ssr3d_predict``].
 
@@ -609,7 +609,8 @@ def ssr3d(
     dat,
     k: float | None = None,
     fn: float | None = None,
-    iter: int = 1000,
+    max_iter: int = 1000,
+    **kwargs,
 ) -> SSR3DModel:
     """Minimal surface SSR regression for scattered planar data.
 
@@ -622,7 +623,7 @@ def ssr3d(
     weighted mean of its k-quadrant-neighbourhood, reverting the update
     to the observation whenever the new value violates the adequacy
     test, until the surface changes by less than ``1e-7`` everywhere or
-    ``iter`` sweeps are exhausted.
+    ``max_iter`` sweeps are exhausted.
 
     Parameters
     ----------
@@ -639,8 +640,9 @@ def ssr3d(
     fn : float, optional
         Partial sum threshold; defaults to
         ``partial_sum_quantile(n, 4k)``.
-    iter : int, optional
-        Maximum number of Gauss-Seidel sweeps (default 1000).
+    max_iter : int, optional
+        Maximum number of Gauss-Seidel sweeps (default 1000). The legacy
+        keyword ``iter`` is accepted for backward compatibility.
 
     Returns
     -------
@@ -648,6 +650,11 @@ def ssr3d(
         Model with the coordinates, observations and regression values;
         pass it to :func:`ssr3d_predict`.
     """
+    if "iter" in kwargs:
+        max_iter = kwargs.pop("iter")
+    if kwargs:
+        unexpected = ", ".join(sorted(kwargs))
+        raise TypeError(f"ssr3d() got unexpected keyword argument(s): {unexpected}")
     coords = _as_coords(coords)
     dat = np.asarray(dat, dtype=float).ravel()
     n = dat.shape[0]
@@ -666,7 +673,7 @@ def ssr3d(
     if fn is None:
         fn = float(partial_sum_quantile(n, 4.0 * k))
     fn = float(fn)
-    iter = int(iter)
+    max_iter = int(max_iter)
 
     nb = near_neighbors_grid(coords, k)  # for the partial sums
     nb1 = near_neighbors_grid_quadrant(coords, 1)  # for the surface
@@ -699,7 +706,7 @@ def ssr3d(
         if not _adequate(i):
             _set(i, dat[i])
 
-    for _ in range(max(iter, 0)):
+    for _ in range(max(max_iter, 0)):
         change = False
         for i in range(n):
             oldval = mu[i]

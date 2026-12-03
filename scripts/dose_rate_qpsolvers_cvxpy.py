@@ -158,8 +158,8 @@ def try_unfold_qpsolvers(detector, readings, solver):
         )
         if result and "spectrum" in result:
             return result["spectrum"], "OK"
-    except Exception:
-        pass
+    except Exception as exc:
+        return None, f"ERROR: qpsolvers/{solver}: {exc}"
     return None, f"ERROR: qpsolvers/{solver}"
 
 

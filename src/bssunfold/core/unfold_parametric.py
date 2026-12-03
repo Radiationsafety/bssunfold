@@ -53,6 +53,15 @@ from ._solver_backends import (
 
 logger = logging.getLogger(__name__)
 
+# Re-exported for backward/test compatibility.
+_REEXPORTED = (
+    _FAST_MIN,
+    _THERMAL_MAX,
+    _gcv_select_alpha,
+    _get_initial_params,
+    _residuals,
+)
+
 __all__ = [
     "solve_parametric",
     "solve_parametric_cvxpy",

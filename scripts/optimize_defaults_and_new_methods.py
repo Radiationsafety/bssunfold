@@ -7,7 +7,6 @@ and reports quality metrics for each configuration.
 """
 
 import itertools
-import sys
 import time
 import warnings
 from typing import Any, Dict, List, Tuple
@@ -187,9 +186,10 @@ def grid_search_method(det: Detector, method_name: str, readings: Dict[str, floa
                 best_score = sc
                 best_config = params.copy()
                 best_metrics = metrics.copy()
-        except Exception as e:
+        except Exception as exc:
             # Skip failed configurations
-            pass
+            warnings.warn(f"Config {params} failed: {exc}")
+            continue
 
     return best_config, best_metrics, all_results
 
@@ -428,7 +428,7 @@ def main():
     print_comparison_table(summary)
 
     # PART 2
-    new_results = part2_test_new_methods(det, A, sel, spectra)
+    part2_test_new_methods(det, A, sel, spectra)
 
     # Summary of new methods
     print("\n" + "=" * 80)

@@ -106,8 +106,8 @@ def fig_cf252_combined() -> Path:
         if result and "spectrum" in result:
             ax.plot(energy_grid, result["spectrum"], "-", lw=1.5, alpha=0.8,
                     color="#ff7f0e", label="Landweber[2000]")
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"Warning: Landweber failed: {exc}")
 
     try:
         result = detector.unfold_cvxpy(readings, regularization_method="gcv", save_result=False)

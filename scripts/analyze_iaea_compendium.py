@@ -29,6 +29,8 @@ from bssunfold.utils.plotting import plot_comparison
 
 warnings.filterwarnings("ignore")
 
+logger = logging.getLogger(__name__)
+
 # ── Constants ─────────────────────────────────────────────────────
 SAVE_PLOTS = False
 
@@ -150,8 +152,8 @@ def unfold_one(detector, readings: dict, method_name: str, method_fn):
         result = method_fn(detector, readings)
         if result and "spectrum" in result:
             return result, result["spectrum"]
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("unfold_one failed for %s: %s", method_name, exc)
     return None, None
 
 

@@ -22,6 +22,7 @@ Usage:
 import argparse
 import io
 import os
+import re
 import shutil
 import subprocess  # nosec B404 -- required to run git archive and DynaPyt
 import sys
@@ -107,7 +108,15 @@ def make_repo_copy():
         tar.extractall(WORKDIR)  # nosec B202
 
 
+def _validate_analyses(analyses):
+    for name in analyses:
+        if not re.fullmatch(r"[A-Za-z0-9_.]+", str(name)):
+            raise ValueError(f"Unsafe analysis name: {name!r}")
+    return [str(name) for name in analyses]
+
+
 def instrument(analyses):
+    safe_analyses = _validate_analyses(analyses)
     cmd = [
         sys.executable,
         "-m",
@@ -115,11 +124,10 @@ def instrument(analyses):
         "--directory",
         str(WORKDIR / "src"),
         "--analysis",
-        *analyses,
+        *safe_analyses,
     ]
-    # nosec -- list-form subprocess call, no shell=True; command is
-    # assembled from trusted local values only.
-    subprocess.run(cmd, cwd=WORKDIR, check=True)  # nosec
+    # nosec B603 -- list-form subprocess call, no shell=True; analysis names validated.
+    subprocess.run(cmd, cwd=WORKDIR, check=True)  # nosec B603
 
 
 def write_entry(tests):
@@ -129,6 +137,7 @@ def write_entry(tests):
 
 
 def run_analysis(entry, analyses):
+    safe_analyses = _validate_analyses(analyses)
     env = dict(os.environ)
     env["PYTHONPATH"] = str(WORKDIR) + os.pathsep + env.get("PYTHONPATH", "")
     cmd = [
@@ -138,10 +147,9 @@ def run_analysis(entry, analyses):
         "--entry",
         str(entry),
         "--analysis",
-        *analyses,
+        *safe_analyses,
     ]
-    # nosec B603 -- list-form subprocess call, no shell=True; command is
-    # assembled from trusted local values only.
+    # nosec B603 -- list-form subprocess call, no shell=True; analysis names validated.
     return subprocess.run(
         cmd, cwd=WORKDIR, env=env, capture_output=True, text=True
     )  # nosec B603

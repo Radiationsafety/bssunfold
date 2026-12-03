@@ -48,7 +48,7 @@ from ._interpret_pyopt import (
     _detector_sensitivity,
     _make_analyzer,
     _nonnegativity_relaxation,
-    _pyopt,  # noqa: F401  # re-exported; tests reset its lazy cache via this attribute
+    _pyopt,
     _regularization_sweep,
     _require_pyoptexplain,
     build_interpretation_qp,
@@ -64,6 +64,9 @@ from .regularization import (
     cosine_similarity_selection,
     select_regularization_parameter,
 )
+
+# Re-exported for backward/test compatibility.
+_REEXPORTED = (_pyopt,)
 
 __all__ = [
     "InterpretationResult",

@@ -8,7 +8,10 @@ export const GraphifyPlugin = async ({ directory }) => {
   return {
     "tool.execute.before": async (input, output) => {
       if (reminded) return;
-      if (!existsSync(join(directory, "graphify-out", "graph.json"))) return;
+      const baseDir = typeof directory === "string" ? directory : "";
+      if (!baseDir || baseDir.includes("\0")) return;
+      const graphPath = join(baseDir, "graphify-out", "graph.json");
+      if (!existsSync(graphPath)) return;
 
       if (input.tool === "bash") {
         output.args.command =

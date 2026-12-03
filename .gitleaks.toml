@@ -1,0 +1,5 @@
+[allowlist]
+description = "Allow lockfile hashes that trigger false positives"
+paths = [
+  '''uv\.lock''',
+]
