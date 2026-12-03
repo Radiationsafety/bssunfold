@@ -1888,11 +1888,22 @@ def _summarize(results_df: pd.DataFrame, metric_cols: list[str]) -> pd.DataFrame
             + [f"{c}_mean" for c in metric_cols]
             + [f"{c}_std" for c in metric_cols]
         )
-    mean = results_df.groupby("method")[metric_cols].mean()
-    std = results_df.groupby("method")[metric_cols].std()
-    mean.columns = [f"{c}_mean" for c in metric_cols]
-    std.columns = [f"{c}_std" for c in metric_cols]
+    cols = [c for c in metric_cols if c in results_df.columns]
+    if not cols:
+        methods = results_df[["method"]].drop_duplicates().reset_index(drop=True)
+        for c in metric_cols:
+            methods[f"{c}_mean"] = np.nan
+            methods[f"{c}_std"] = np.nan
+        return methods
+    mean = results_df.groupby("method")[cols].mean()
+    std = results_df.groupby("method")[cols].std()
+    mean.columns = [f"{c}_mean" for c in cols]
+    std.columns = [f"{c}_std" for c in cols]
     summary = mean.join(std).reset_index()
+    for c in metric_cols:
+        if c not in cols:
+            summary[f"{c}_mean"] = np.nan
+            summary[f"{c}_std"] = np.nan
     return summary
 
 
