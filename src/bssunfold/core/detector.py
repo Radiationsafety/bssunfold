@@ -208,6 +208,7 @@ from .unfold_pfns_parametric import (
     unfold_pfns_parametric as unfold_pfns_parametric_impl,
 )
 from .unfold_pgd import unfold_pgd as unfold_pgd_impl
+from .unfold_pou import unfold_pou as unfold_pou_impl
 from .unfold_pspline_reml import (
     unfold_pspline_reml as unfold_pspline_reml_impl,
 )
@@ -976,6 +977,8 @@ class Detector:
             "spectrum_uncert_max",
             "spectrum_uncert_median",
             "spectrum_uncert_percentile_5",
+            "spectrum_uncert_percentile_16",
+            "spectrum_uncert_percentile_84",
             "spectrum_uncert_percentile_95",
             "ci_low",
             "ci_high",
@@ -997,6 +1000,24 @@ class Detector:
                     full = np.zeros((all_samples.shape[0], n_full), dtype=float)
                     full[:, mask] = all_samples
                     result["spectrum_uncert_all"] = full
+            ensemble = result.get("pou_ensemble")
+            if isinstance(ensemble, np.ndarray) and ensemble.ndim == 2:
+                if ensemble.shape[1] == n_active:
+                    full = np.zeros((ensemble.shape[0], n_full), dtype=float)
+                    full[:, mask] = ensemble
+                    result["pou_ensemble"] = full
+            for covariance_key in (
+                "spectrum_covariance",
+                "spectrum_uncert_covariance",
+            ):
+                covariance = result.get(covariance_key)
+                if isinstance(covariance, np.ndarray) and covariance.shape == (
+                    n_active,
+                    n_active,
+                ):
+                    full_cov = np.zeros((n_full, n_full), dtype=float)
+                    full_cov[np.ix_(mask, mask)] = covariance
+                    result[covariance_key] = full_cov
 
         spectrum = result.get("spectrum")
         if spectrum is None:
@@ -1260,6 +1281,157 @@ class Detector:
             initial_spectrum=initial_spectrum,
             max_iterations=max_iterations,
             tolerance=tolerance,
+            calculate_errors=calculate_errors,
+            noise_level=noise_level,
+            n_montecarlo=n_montecarlo,
+            save_result=save_result,
+            random_state=random_state,
+        )
+        return self._expand_result(result, mask, readings)
+
+    def unfold_pou(
+        self,
+        readings: dict[str, float],
+        initial_spectrum: np.ndarray | None = None,
+        parameter_space: dict[str, tuple[float, float]] | None = None,
+        fast_model: str = "general_peak",
+        high_model: str = "general_peak",
+        include_high: bool = True,
+        n_spectra: int = 100,
+        max_iterations: int = 500,
+        tolerance: float = 1e-3,
+        acceptance_level: float = 0.68,
+        ndof: int | None = None,
+        xi_max: float = 3.0,
+        n_targets: int | None = None,
+        band_level: float = 0.68,
+        amplitude_strategy: str = "nnls",
+        include_initial: bool = True,
+        return_ensemble: bool = False,
+        calculate_errors: bool = False,
+        noise_level: float = 0.01,
+        n_montecarlo: int = 100,
+        save_result: bool = False,
+        random_state: int | None = None,
+        max_neutron_energy: float | None = None,
+        reading_uncertainties: dict[str, float] | np.ndarray | None = None,
+        reading_covariance: np.ndarray | None = None,
+        noise_model: str = "gaussian",
+        measurement_time: float | None = None,
+    ) -> dict[str, Any]:
+        """Unfold using the POU parametric-iterative algorithm.
+
+        POU (Prior Optimizer for Unfolding) samples the parameter space of a
+        four-component parametric spectrum model, refines every default
+        spectrum with EM (MLEM), keeps the iterates inside a chi-squared
+        acceptance window and summarizes the accepted ensemble with a median
+        spectrum, a central uncertainty band and a covariance matrix
+        (Quero-Ballesteros et al., Nucl. Instrum. Methods A 1096 (2027)
+        172302).
+
+        Parameters
+        ----------
+        readings : Dict[str, float]
+            Detector readings.
+        initial_spectrum : Optional[np.ndarray], optional
+            Extra starting spectrum (the flat/user default of the paper).
+        parameter_space : dict, optional
+            Mapping ``name -> (low, high)`` merged over the POU defaults.
+            Names are dotted component parameters such as
+            ``"thermal.temperature"``, ``"epithermal.b"``, ``"fast.b_g"``
+            or ``"high.c_g"``.
+        fast_model : str, optional
+            Fast-component shape: ``"general_peak"`` (default),
+            ``"maxwellian"`` or ``"watt"``.
+        high_model : str, optional
+            High-energy component shape, same options.
+        include_high : bool, optional
+            Include the high-energy component (default: True).
+        n_spectra : int, optional
+            Number of sampled default spectra (default: 100).
+        max_iterations : int, optional
+            Maximum EM iterations per chain (default: 500).
+        tolerance : float, optional
+            Relative chi-squared change for convergence (default: 1e-3,
+            i.e. 0.1 % as in the paper).
+        acceptance_level : float, optional
+            Probability content of the chi-squared acceptance interval
+            (default: 0.68).
+        ndof : int, optional
+            Degrees of freedom of the theoretical chi-squared. Defaults to
+            the number of detectors.
+        xi_max : float, optional
+            Maximum per-detector deviation (default: 3.0).
+        n_targets : int, optional
+            Chi-squared targets drawn per chain.
+        band_level : float, optional
+            Probability content of the uncertainty band (default: 0.68).
+        amplitude_strategy : str, optional
+            ``"nnls"`` (default) or ``"unit"`` amplitude initialization.
+        include_initial : bool, optional
+            Include the initial spectrum as an extra start (default: True).
+        return_ensemble : bool, optional
+            Include the accepted ensemble under ``"pou_ensemble"``.
+        calculate_errors : bool, optional
+            Run the standard Monte-Carlo uncertainty propagation.
+        noise_level : float, optional
+            Relative noise level for the Monte-Carlo propagation.
+        n_montecarlo : int, optional
+            Number of Monte-Carlo samples.
+        save_result : bool, optional
+            Save the result to the detector history.
+        random_state : int, optional
+            Random seed for reproducibility.
+        max_neutron_energy : float, optional
+            Upper cutoff on the energy grid (MeV).
+        reading_uncertainties : dict or np.ndarray, optional
+            Absolute reading uncertainties used by the chi-squared and by
+            the Monte-Carlo propagation.
+        reading_covariance : np.ndarray, optional
+            Reading covariance; its diagonal is used by the chi-squared.
+        noise_model : str, optional
+            Monte-Carlo noise model (``"gaussian"`` or ``"poisson"``).
+        measurement_time : float, optional
+            Counting time for the Poisson noise model.
+
+        Returns
+        -------
+        Dict[str, Any]
+            Unfolding result with the standard keys plus
+            ``"spectrum_lower"``, ``"spectrum_upper"``,
+            ``"spectrum_covariance"`` and ``"pou_stats"``.
+        """
+
+        mask = self._max_energy_mask(max_neutron_energy)
+        result = unfold_pou_impl(
+            detector_names=self.detector_names,
+            n_energy_bins=int(mask.sum()),
+            E_MeV=self.E_MeV[mask],
+            sensitivities={k: v[mask] for k, v in self.sensitivities.items()},
+            cc_icrp116={k: v[mask] for k, v in self._get_interpolated_cc().items()},
+            save_result_callback=self._save_result,
+            ln_steps=self.ln_steps[mask],
+            readings=readings,
+            reading_uncertainties=reading_uncertainties,
+            reading_covariance=reading_covariance,
+            noise_model=noise_model,
+            measurement_time=measurement_time,
+            initial_spectrum=initial_spectrum,
+            parameter_space=parameter_space,
+            fast_model=fast_model,
+            high_model=high_model,
+            include_high=include_high,
+            n_spectra=n_spectra,
+            max_iterations=max_iterations,
+            tolerance=tolerance,
+            acceptance_level=acceptance_level,
+            ndof=ndof,
+            xi_max=xi_max,
+            n_targets=n_targets,
+            band_level=band_level,
+            amplitude_strategy=amplitude_strategy,
+            include_initial=include_initial,
+            return_ensemble=return_ensemble,
             calculate_errors=calculate_errors,
             noise_level=noise_level,
             n_montecarlo=n_montecarlo,

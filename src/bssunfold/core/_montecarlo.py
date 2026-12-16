@@ -154,7 +154,11 @@ def monte_carlo_uncertainty(
         - 'spectrum_uncert_max': maximum spectrum
         - 'spectrum_uncert_median': median spectrum
         - 'spectrum_uncert_percentile_5': 5th percentile
+        - 'spectrum_uncert_percentile_16': 16th percentile
+        - 'spectrum_uncert_percentile_84': 84th percentile
         - 'spectrum_uncert_percentile_95': 95th percentile
+        - 'spectrum_uncert_covariance': sample covariance of the spectra
+          (n_energy_bins x n_energy_bins)
         - 'spectrum_uncert_all': all sample spectra (n_samples x n_energy_bins)
         - 'noise_model': statistical noise model used
         - 'variance_reduction': technique used (when not 'none')
@@ -288,6 +292,14 @@ def monte_carlo_uncertainty(
         )
         spectra_samples = corrected
 
+    if n_effective > 1:
+        # ddof=0 keeps sqrt(diag(cov)) identical to spectrum_uncert_std.
+        covariance = np.atleast_2d(
+            np.cov(spectra_samples, rowvar=False, ddof=0)
+        )
+    else:
+        covariance = np.zeros((n_energy_bins, n_energy_bins))
+
     return {
         "spectrum_uncert_mean": np.mean(spectra_samples, axis=0),
         "spectrum_uncert_std": np.std(spectra_samples, axis=0),
@@ -295,7 +307,10 @@ def monte_carlo_uncertainty(
         "spectrum_uncert_max": np.max(spectra_samples, axis=0),
         "spectrum_uncert_median": np.median(spectra_samples, axis=0),
         "spectrum_uncert_percentile_5": np.percentile(spectra_samples, 5, axis=0),
+        "spectrum_uncert_percentile_16": np.percentile(spectra_samples, 16, axis=0),
+        "spectrum_uncert_percentile_84": np.percentile(spectra_samples, 84, axis=0),
         "spectrum_uncert_percentile_95": np.percentile(spectra_samples, 95, axis=0),
+        "spectrum_uncert_covariance": covariance,
         "spectrum_uncert_all": spectra_samples,
         "noise_model": noise_model,
         **(

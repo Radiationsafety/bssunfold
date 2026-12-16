@@ -169,6 +169,46 @@ class TestMonteCarloNoiseModels:
         r2 = monte_carlo_uncertainty(_identity_solver, READINGS, random_state=99, **kw)
         assert np.allclose(r1["spectrum_uncert_all"], r2["spectrum_uncert_all"])
 
+    def test_covariance_and_percentiles_output(self):
+        res = monte_carlo_uncertainty(
+            _identity_solver,
+            READINGS,
+            noise_level=0.0,
+            n_samples=200,
+            n_energy_bins=4,
+            random_state=5,
+            reading_covariance=np.diag([25.0, 100.0, 4.0]),
+        )
+        cov = res["spectrum_uncert_covariance"]
+        assert cov.shape == (4, 4)
+        np.testing.assert_allclose(cov, cov.T)
+        assert np.all(np.linalg.eigvalsh(cov) >= -1e-12)
+        # The covariance diagonal is the sample variance.
+        np.testing.assert_allclose(
+            np.diag(cov), res["spectrum_uncert_std"] ** 2, rtol=1e-12
+        )
+        assert np.all(
+            res["spectrum_uncert_percentile_16"]
+            <= res["spectrum_uncert_median"]
+        )
+        assert np.all(
+            res["spectrum_uncert_median"]
+            <= res["spectrum_uncert_percentile_84"]
+        )
+
+    def test_single_sample_covariance_is_zero(self):
+        res = monte_carlo_uncertainty(
+            _identity_solver,
+            READINGS,
+            noise_level=0.01,
+            n_samples=1,
+            n_energy_bins=4,
+            random_state=0,
+        )
+        np.testing.assert_allclose(
+            res["spectrum_uncert_covariance"], np.zeros((4, 4))
+        )
+
 
 class TestDetectorAddNoise:
     def test_uncertainties_absolute(self):
@@ -237,6 +277,26 @@ class TestDetectorEndToEnd:
             reading_covariance=cov,
         )
         assert "spectrum_uncert_std" in result
+
+    def test_covariance_and_percentiles_expanded_with_cutoff(
+        self, detector, readings
+    ):
+        cutoff = float(detector.E_MeV[detector.n_energy_bins // 2])
+        result = detector.unfold_landweber(
+            readings,
+            max_iterations=10,
+            calculate_errors=True,
+            n_montecarlo=8,
+            max_neutron_energy=cutoff,
+            random_state=0,
+        )
+        n = detector.n_energy_bins
+        assert result["spectrum_uncert_covariance"].shape == (n, n)
+        assert result["spectrum_uncert_percentile_16"].shape == (n,)
+        assert result["spectrum_uncert_percentile_84"].shape == (n,)
+        inactive = detector.E_MeV > cutoff
+        assert np.all(result["spectrum_uncert_percentile_16"][inactive] == 0)
+        assert np.all(result["spectrum_uncert_covariance"][inactive, :] == 0)
 
     def test_mlem_covariance(self, detector, readings):
         cov = np.diag([abs(v) * 0.05 for v in readings.values()]) ** 2

@@ -177,6 +177,7 @@ class TestAllUnfoldMethodsImported:
         "unfold_rfsp_jul", "unfold_scipy_direct_method", "unfold_staysl",
         "unfold_tikhonov_legendre", "unfold_lavrentiev", "unfold_ensemble",
         "unfold_vasin", "unfold_fisher_information", "unfold_nonextensive",
+        "unfold_pou",
         "unfold_gurobi", "unfold_mosek", "unfold_cplex", "unfold_copt", "unfold_xpress",
         "unfold_interval_center", "unfold_interval_pia", "unfold_interval_matrix",
         "unfold_interval_regularization",
@@ -201,6 +202,7 @@ class TestAllUnfoldMethodsImported:
             "unfold_rfsp_jul", "unfold_scipy_direct_method", "unfold_staysl",
             "unfold_tikhonov_legendre", "unfold_lavrentiev", "unfold_ensemble",
             "unfold_vasin", "unfold_fisher_information", "unfold_nonextensive",
+        "unfold_pou",
             "unfold_gurobi", "unfold_mosek", "unfold_cplex",
             "unfold_copt", "unfold_xpress",
             "unfold_bayesian_foils",
@@ -240,6 +242,7 @@ class TestMethodSignatureContract:
         "unfold_rfsp_jul", "unfold_scipy_direct_method", "unfold_staysl",
         "unfold_tikhonov_legendre", "unfold_lavrentiev", "unfold_ensemble",
         "unfold_vasin", "unfold_fisher_information", "unfold_nonextensive",
+        "unfold_pou",
         "unfold_gurobi", "unfold_mosek", "unfold_cplex", "unfold_copt", "unfold_xpress",
         "unfold_interval_center", "unfold_interval_pia", "unfold_interval_matrix",
         "unfold_interval_regularization",
@@ -264,6 +267,7 @@ class TestMethodSignatureContract:
         "unfold_rfsp_jul", "unfold_scipy_direct_method", "unfold_staysl",
         "unfold_tikhonov_legendre", "unfold_lavrentiev", "unfold_ensemble",
         "unfold_vasin", "unfold_fisher_information", "unfold_nonextensive",
+        "unfold_pou",
         "unfold_gurobi", "unfold_mosek", "unfold_cplex", "unfold_copt", "unfold_xpress"
     ])
     def test_signature_has_common_kwargs(self, method_name: str) -> None:
@@ -315,6 +319,7 @@ SMOKE_KWARGS: dict[str, dict[str, Any]] = {
     "unfold_pfns_parametric": dict(family="watt", search="local"),
     "unfold_fisher_information": dict(max_iterations=5),
     "unfold_nonextensive": dict(search="local"),
+    "unfold_pou": dict(n_spectra=4, max_iterations=10, random_state=0),
     "unfold_ensemble": dict(),
     # commercial engines (license required); short timeouts keep CI fast
     "unfold_gurobi": dict(timeout=5.0),
@@ -527,6 +532,18 @@ class TestParameterAssignment:
             search="global", ga_popsize=5, ga_maxiter=2, ga_tol=1e-6,
             ga_polish=False, lm_max_nfev=50, relative=False,
         ),
+        "unfold_pou": dict(
+            parameter_space={
+                "epithermal.b": (0.0, 0.01),
+                "fast.b_w": (0.9, 1.1),
+                "fast.c_w": (1.5, 3.0),
+            },
+            fast_model="watt", high_model="maxwellian", include_high=False,
+            n_spectra=3, max_iterations=5, tolerance=1e-2,
+            acceptance_level=0.9, ndof=4, xi_max=2.5, n_targets=2,
+            band_level=0.9, amplitude_strategy="unit", include_initial=False,
+            return_ensemble=True,
+        ),
         "unfold_ensemble": dict(
             methods=None, weights=None, combination="weighted_average",
             trim_fraction=0.1,
@@ -618,6 +635,7 @@ class TestParameterAssignment:
         "unfold_rfsp_jul", "unfold_scipy_direct_method", "unfold_staysl",
         "unfold_tikhonov_legendre", "unfold_lavrentiev", "unfold_ensemble",
         "unfold_vasin", "unfold_fisher_information", "unfold_nonextensive",
+        "unfold_pou",
         "unfold_gurobi", "unfold_mosek", "unfold_cplex", "unfold_copt", "unfold_xpress",
         "unfold_interval_center", "unfold_interval_pia", "unfold_interval_matrix",
         "unfold_interval_regularization",
@@ -646,6 +664,7 @@ class TestParameterAssignment:
         "unfold_rfsp_jul", "unfold_scipy_direct_method", "unfold_staysl",
         "unfold_tikhonov_legendre", "unfold_lavrentiev", "unfold_ensemble",
         "unfold_vasin", "unfold_fisher_information", "unfold_nonextensive",
+        "unfold_pou",
         "unfold_gurobi", "unfold_mosek", "unfold_cplex", "unfold_copt", "unfold_xpress",
         "unfold_bayesian_foils",
     ])
@@ -702,6 +721,7 @@ class TestIAEACompendiumEndToEnd:
         "unfold_rfsp_jul", "unfold_scipy_direct_method", "unfold_staysl",
         "unfold_tikhonov_legendre", "unfold_lavrentiev", "unfold_ensemble",
         "unfold_vasin", "unfold_fisher_information", "unfold_nonextensive",
+        "unfold_pou",
         "unfold_interval_center", "unfold_interval_pia",
         "unfold_interval_regularization",
     ])
@@ -794,6 +814,7 @@ class TestNotebooksExecute:
         "94-fisher-information-iaea.ipynb": "unfold_fisher_information",
         "95-maxiet-iaea.ipynb": "unfold_maxed",
         "97-bayesian-foils-iaea.ipynb": "unfold_bayesian_foils",
+        "98-pou-iaea.ipynb": "unfold_pou",
     }
 
     @pytest.fixture(autouse=True)

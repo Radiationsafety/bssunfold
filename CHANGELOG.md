@@ -7,6 +7,27 @@ The format is based on [Keep a Changelog],
 and this project adheres to [Semantic Versioning].
 
 
+## [Unreleased]
+
+### Added
+
+- **POU parametric-iterative unfolding** (`core/unfold_pou.py`): add
+  `solve_pou` / `unfold_pou` / `Detector.unfold_pou`, a clean-room
+  implementation of the POU algorithm (Quero-Ballesteros et al., Nucl.
+  Instrum. Methods Phys. Res. A 1096 (2027) 172302). It samples a
+  four-component parametric prior space (`core/_spectral_components.py`),
+  refines every default spectrum with MLEM, keeps the iterates inside a
+  chi-squared acceptance window with chi-squared-consistency resampling,
+  rejects solutions by per-detector deviation, and reports the median
+  spectrum, its central uncertainty band, the covariance matrix and the
+  distributions of integral quantities.
+- **Monte-Carlo covariance output** (`core/_montecarlo.py`): the uncertainty
+  propagation now also returns `spectrum_uncert_covariance` (with
+  `sqrt(diag(cov))` matching `spectrum_uncert_std`) and the 16/84 percentiles,
+  and `Detector._expand_result` expands them when `max_neutron_energy` cuts
+  the energy grid.
+
+
 ## [0.34.0] - 2026-12-02
 
 ### Added

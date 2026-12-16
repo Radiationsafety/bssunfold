@@ -272,6 +272,18 @@ from .unfold_parametric import unfold_parametric
 from .unfold_parametric2 import solve_parametric2, unfold_parametric2
 from .unfold_pfns_parametric import solve_pfns_parametric, unfold_pfns_parametric
 from .unfold_pgd import project_onto_set, solve_pgd, unfold_pgd
+from .unfold_pou import (
+    aggregate_spectra,
+    chi2_acceptance_interval,
+    chi2_statistic,
+    detector_deviations,
+    em_chain,
+    integral_diagnostics,
+    region_fluence,
+    select_chi2_consistent,
+    solve_pou,
+    unfold_pou,
+)
 from .unfold_pspline_reml import (
     select_lambda_reml,
     solve_pspline_reml,
@@ -363,6 +375,15 @@ __all__ = [
     "solve_landweber",
     "solve_lavrentiev",
     "solve_mlem",
+    "solve_pou",
+    "chi2_statistic",
+    "chi2_acceptance_interval",
+    "em_chain",
+    "select_chi2_consistent",
+    "detector_deviations",
+    "aggregate_spectra",
+    "region_fluence",
+    "integral_diagnostics",
     "solve_nnqp",
     "solve_qpmad",
     "solve_qpsolvers",
@@ -582,6 +603,7 @@ __all__ = [
     "unfold_sandii",
     "unfold_ssr",
     "unfold_parametric",
+    "unfold_pou",
     "unfold_hybrid_gmres",
     "unfold_fista",
     "unfold_maeo",
